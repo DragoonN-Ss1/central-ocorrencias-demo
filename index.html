@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Central de Ocorrências</title>
+  <meta name="claude:search" content="Demonstração de um painel interno de logística para acompanhar a conferência de notas fiscais, enviar comandos a um robô (RPA) e auditar acessos. Tem login com três níveis de acesso, indicadores, gráficos, fila de comandos ao vivo e linha do tempo de auditoria. Visual escuro e futurista em amarelo e vermelho, com dados fictícios.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23000'/%3E%3Cpath d='M8 20h16M8 12h11' stroke='%23FFCC00' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='24' cy='12' r='2.5' fill='%23D40511'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="static/app.css">
+  <style>
+    .demo-faixa{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:60;padding:8px 16px;border-radius:999px;font-size:13px;font-weight:600;color:#000;background:#FFCC00;box-shadow:0 10px 30px -10px rgba(255,204,0,.7);white-space:nowrap}
+    .demo-dica{margin:18px 0 0;text-align:center;font-size:14px;color:#A1A1A6}.demo-dica b{color:#FFCC00}
+  </style>
+  <script src="static/demo.js"></script>
+  <script src="static/app.js" defer></script>
+</head>
+<body>
+  <!-- fundo vivo: aurora + grade + grão -->
+  <div class="fundo" aria-hidden="true">
+    <div class="aurora a1"></div><div class="aurora a2"></div><div class="aurora a3"></div>
+    <div class="grade"></div><div class="grao"></div>
+  </div>
+
+  <!-- ===================== LOGIN ===================== -->
+  <section id="tela-login" class="tela-login" hidden>
+    <div class="login-arte">
+      <p class="sobretitulo revelar">Logística reversa · Operação inteligente</p>
+      <h1 class="titulo-gigante revelar">Cada nota.<br>Cada ocorrência.<br><span class="destaque">Sob controle.</span></h1>
+      <p class="login-sub revelar">A central onde o time acompanha, comanda e audita o robô de ocorrências em tempo real.</p>
+    </div>
+    <form id="form-login" class="cartao-vidro login-cartao revelar" autocomplete="on" novalidate>
+      <div class="marca"><span class="marca-ponto"></span>Central de Ocorrências</div>
+      <h2>Entrar</h2>
+      <label class="campo"><span>Usuário</span>
+        <input name="usuario" autocomplete="username" required autofocus spellcheck="false"></label>
+      <label class="campo"><span>Senha</span>
+        <input name="senha" type="password" autocomplete="current-password" required></label>
+      <p class="msg-erro" id="login-erro" role="alert"></p>
+      <button class="botao primario largo" type="submit"><span>Entrar</span><i class="seta"></i></button>
+      <p class="rodape-login">Acesso restrito. Todas as ações ficam registradas.</p>
+    </form>
+  </section>
+
+  <!-- ===================== APLICAÇÃO ===================== -->
+  <div id="app" hidden>
+    <header class="topo">
+      <div class="marca"><span class="marca-ponto"></span><span class="marca-nome">Central de Ocorrências</span></div>
+      <nav class="abas" role="tablist" aria-label="Seções">
+        <span class="abas-indicador" aria-hidden="true"></span>
+        <button role="tab" data-aba="visao" aria-selected="true">Visão Geral</button>
+        <button role="tab" data-aba="comando">Central de Comando</button>
+        <button role="tab" data-aba="auditoria" data-so="adm">Auditoria</button>
+      </nav>
+      <div class="usuario">
+        <span class="rpa-status" id="rpa-status" title="Status do robô"><i></i><b>RPA</b></span>
+        <button class="usuario-botao" id="usuario-botao" aria-haspopup="menu" aria-expanded="false">
+          <span class="avatar" id="avatar"></span>
+          <span class="usuario-info"><b id="usuario-nome"></b><small id="usuario-papel"></small></span>
+        </button>
+        <div class="menu cartao-vidro" id="menu-usuario" role="menu" hidden>
+          <button role="menuitem" data-acao="senha">Alterar senha</button>
+          <button role="menuitem" data-acao="sair">Sair</button>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <!-- ============ VISÃO GERAL ============ -->
+      <section class="aba-conteudo" id="aba-visao" role="tabpanel">
+        <div class="hero">
+          <p class="sobretitulo" id="saudacao"></p>
+          <h1 class="titulo-gigante">Conformidade<br><span class="destaque" id="hero-numero">—</span></h1>
+          <div class="hero-meta">
+            <span class="selo" id="hero-selo">Carregando…</span>
+            <span class="meta-texto" id="hero-atualizado"></span>
+          </div>
+        </div>
+
+        <div class="grade-kpi" id="kpis-controle"></div>
+
+        <div class="grade-2">
+          <article class="cartao-vidro painel brilho">
+            <header class="painel-topo"><div><h3>Atividade do robô</h3><p>Comandos executados nos últimos 14 dias</p></div>
+              <div class="legenda"><span class="l-azul">Concluídos</span><span class="l-vermelho">Erros</span></div></header>
+            <div class="grafico" id="grafico-atividade"></div>
+          </article>
+          <article class="cartao-vidro painel brilho">
+            <header class="painel-topo"><div><h3>Ocorrências mais lançadas</h3><p>Comandos concluídos por código</p></div></header>
+            <div class="barras" id="top-ocorrencias"></div>
+          </article>
+        </div>
+
+        <article class="cartao-vidro painel brilho">
+          <header class="painel-topo">
+            <div><h3>Divergências</h3><p id="div-sub">Notas que precisam de atenção na última conferência</p></div>
+            <label class="busca"><input id="div-busca" placeholder="Buscar transporte ou NFO" aria-label="Buscar divergências"></label>
+          </header>
+          <div class="tabela-rolagem"><table class="tabela" id="tabela-divergencias"></table></div>
+        </article>
+
+        <article class="cartao-vidro painel brilho">
+          <header class="painel-topo"><div><h3>Transportes</h3><p>Situação de cada carregamento conferido</p></div></header>
+          <div class="grade-transportes" id="grade-transportes"></div>
+        </article>
+      </section>
+
+      <!-- ============ CENTRAL DE COMANDO ============ -->
+      <section class="aba-conteudo" id="aba-comando" role="tabpanel" hidden>
+        <div class="hero hero-compacto">
+          <p class="sobretitulo">Central de Comando</p>
+          <h1 class="titulo-grande">Lançamento assistido.<br><span class="destaque">Você decide. O robô executa.</span></h1>
+        </div>
+
+        <div class="grade-kpi" id="kpis-comando"></div>
+
+        <div class="grade-comando">
+          <form class="cartao-vidro painel console brilho" id="form-comando" novalidate>
+            <header class="painel-topo"><div><h3>Novo comando</h3><p>Preencha e envie para a fila do RPA</p></div>
+              <span class="passos"><i class="ativo"></i><i></i></span></header>
+            <div class="bloqueio" id="bloqueio-comando" hidden>
+              <b>Somente visualização</b><p>Seu nível de acesso permite acompanhar a fila, mas não enviar comandos.</p>
+            </div>
+            <fieldset id="campos-comando">
+              <label class="campo"><span>Número do transporte <small>(o que o RPA pesquisa em Carregamento no SAP)</small></span>
+                <input name="transporte" inputmode="numeric" placeholder="Ex.: 254312264" maxlength="12" autocomplete="off" list="lista-transportes">
+                <datalist id="lista-transportes"></datalist></label>
+              <label class="campo"><span>Número da nota fiscal</span>
+                <input name="nota" inputmode="numeric" placeholder="Ex.: 52663" maxlength="12" autocomplete="off"></label>
+              <div class="campo"><span>Ocorrência</span>
+                <div class="chips" id="chips-ocorrencia" role="radiogroup" aria-label="Ocorrências frequentes"></div>
+                <input name="ocorrencia" inputmode="numeric" placeholder="Ou digite o código" maxlength="4" autocomplete="off"></div>
+              <label class="campo"><span>Observação <small>(opcional)</small></span>
+                <textarea name="observacao" rows="2" maxlength="300" placeholder="Contexto para quem for auditar"></textarea></label>
+              <p class="msg-erro" id="comando-erro" role="alert"></p>
+              <button class="botao primario largo" type="submit"><span>Revisar comando</span><i class="seta"></i></button>
+            </fieldset>
+            <div class="revisao" id="revisao" hidden>
+              <p class="sobretitulo">Confirme antes de enviar</p>
+              <dl id="revisao-dados"></dl>
+              <div class="acoes"><button type="button" class="botao" id="btn-voltar">Voltar</button>
+                <button type="button" class="botao primario" id="btn-enviar"><span>Enviar ao RPA</span><i class="seta"></i></button></div>
+            </div>
+          </form>
+
+          <article class="cartao-vidro painel brilho">
+            <header class="painel-topo">
+              <div><h3>Fila do RPA</h3><p>Atualiza sozinha a cada poucos segundos</p></div>
+              <div class="filtros">
+                <select id="fila-status" aria-label="Filtrar por status">
+                  <option value="">Todos</option><option value="pendente">Pendentes</option>
+                  <option value="executando">Executando</option><option value="concluido">Concluídos</option>
+                  <option value="erro">Com erro</option><option value="cancelado">Cancelados</option></select>
+                <label class="busca"><input id="fila-busca" placeholder="Nota, transporte ou ocorrência" aria-label="Buscar na fila"></label>
+              </div>
+            </header>
+            <ol class="fila" id="fila"></ol>
+          </article>
+        </div>
+      </section>
+
+      <!-- ============ AUDITORIA ============ -->
+      <section class="aba-conteudo" id="aba-auditoria" role="tabpanel" hidden>
+        <div class="hero hero-compacto">
+          <p class="sobretitulo">Auditoria</p>
+          <h1 class="titulo-grande">Quem acessou. Quando. <span class="destaque">E o que fez.</span></h1>
+        </div>
+        <div class="grade-kpi" id="kpis-auditoria"></div>
+        <div class="grade-2">
+          <article class="cartao-vidro painel brilho">
+            <header class="painel-topo"><div><h3>Acessos</h3><p>Entradas no site nos últimos 14 dias</p></div></header>
+            <div class="grafico" id="grafico-acessos"></div>
+          </article>
+          <article class="cartao-vidro painel brilho">
+            <header class="painel-topo"><div><h3>Níveis de acesso</h3><p>Contas ativas por nível</p></div></header>
+            <div class="niveis" id="niveis"></div>
+          </article>
+        </div>
+        <article class="cartao-vidro painel brilho">
+          <header class="painel-topo"><div><h3>Usuários</h3><p>Acessos, nível e inputs manuais de cada conta</p></div>
+            <button class="botao primario" id="btn-novo-usuario"><span>Novo usuário</span><i class="mais"></i></button></header>
+          <div class="tabela-rolagem"><table class="tabela" id="tabela-usuarios"></table></div>
+        </article>
+        <article class="cartao-vidro painel brilho">
+          <header class="painel-topo"><div><h3>Linha do tempo</h3><p>Últimos 300 eventos registrados</p></div>
+            <select id="evt-tipo" aria-label="Filtrar eventos"><option value="">Todos os eventos</option>
+              <option value="login">Entradas</option><option value="login_falhou">Falhas de login</option>
+              <option value="input_manual">Inputs manuais</option><option value="comando">Alterações de comandos</option>
+              <option value="rpa">Execuções do RPA</option><option value="usuario">Gestão de usuários</option>
+              <option value="acesso_negado">Acessos negados</option></select></header>
+          <ol class="linha-tempo" id="linha-tempo"></ol>
+        </article>
+      </section>
+    </main>
+    <footer class="rodape">Central de Ocorrências · uso interno · todas as ações são registradas</footer>
+  </div>
+
+  <!-- janela (diálogo) reutilizável -->
+  <dialog id="dialogo" class="cartao-vidro dialogo">
+    <form method="dialog" id="dialogo-form" novalidate>
+      <h3 id="dialogo-titulo"></h3>
+      <div id="dialogo-corpo"></div>
+      <p class="msg-erro" id="dialogo-erro" role="alert"></p>
+      <div class="acoes"><button type="button" class="botao" id="dialogo-cancelar">Cancelar</button>
+        <button type="submit" value="ok" class="botao primario" id="dialogo-ok">Salvar</button></div>
+    </form>
+  </dialog>
+
+  <div class="avisos" id="avisos" aria-live="polite"></div>
+</body>
+</html>
